@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CSV Column Summary Tool · FutureReady Hack</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1c2030;--mu:#667;--bd:#dde0ea;--ac:#3268d5;--acx:#fff;--bad:#c03a3a;--ok:#23863a;--hd:#eef1fb;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161d;--card:#1e212b;--tx:#e8eaf2;--mu:#99a;--bd:#323645;--ac:#6b9bff;--acx:#101424;--bad:#ff7b7b;--ok:#5fd07a;--hd:#262a38;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161d;--card:#1e212b;--tx:#e8eaf2;--mu:#99a;--bd:#323645;--ac:#6b9bff;--acx:#101424;--bad:#ff7b7b;--ok:#5fd07a;--hd:#262a38;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 2px}h2{font-size:1.05rem;margin:0 0 10px}
+.sub{color:var(--mu);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+#drop{border:2px dashed var(--bd);border-radius:12px;padding:28px 16px;text-align:center;cursor:pointer;transition:.15s}
+#drop.over,#drop:hover{border-color:var(--ac);background:var(--hd)}
+button,select,input{font:inherit;color:var(--tx)}
+button{background:var(--ac);color:var(--acx);border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{flex:1}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:10px}
+.stats b{font-size:1.15rem}.stats span{color:var(--mu);display:block;font-size:.8rem}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--bd);padding:6px 10px;text-align:right;white-space:nowrap}
+th{background:var(--hd);position:sticky;top:0}
+td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
+.err{color:var(--bad);margin:10px 0 0}.note{color:var(--mu);font-size:.85rem;margin:8px 0 0}
+.tag{display:inline-block;border-radius:99px;padding:0 8px;font-size:.75rem;border:1px solid var(--bd)}
+.top{margin:10px 0 0;font-size:.85rem}.top li{margin:2px 0}
+canvas{width:100%;height:300px;display:block;margin-top:10px}
+.hist{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd);align-items:center}
+.hist small{color:var(--mu)}
+.hide{display:none}
+.b{display:inline-block;border-radius:6px;padding:0 8px;font-size:.75rem;font-weight:600;margin-right:8px}
+.b.ok{background:var(--ok);color:#fff}.b.warn{background:#d9a21b;color:#1c2030}.b.crit{background:var(--bad);color:#fff}
+.sum li{margin:4px 0}.tagline{color:var(--ac);font-weight:600;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;margin:0 0 4px}
+label.inl{display:inline-flex;gap:6px;align-items:center;font-size:.88rem}input[type=number]{width:80px}
+
+html{scroll-behavior:smooth;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 64px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--card)}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--bd)}
+.nav .in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.brand{font-weight:700;color:var(--tx);text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:8px}
+.logo{width:26px;height:26px;border-radius:7px;background:var(--ac);color:var(--acx);display:grid;place-items:center;font-size:14px}
+.nav a.l{color:var(--mu);text-decoration:none;padding:5px 10px;border-radius:8px;font-size:.9rem}.nav a.l:hover{background:var(--hd);color:var(--tx)}
+.wc{max-width:1100px;margin:0 auto;padding:0 16px}
+.hero{padding:56px 0 40px;text-align:center}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:0 0 14px;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--ac)}
+.hero p.lead{max-width:640px;margin:0 auto 22px;color:var(--mu);font-size:1.08rem}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+a.btn{display:inline-block;text-decoration:none;background:var(--ac);color:var(--acx);padding:10px 20px;border-radius:10px;font-weight:600}
+a.btn.ghost{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.chip{border:1px solid var(--bd);background:var(--card);border-radius:99px;padding:4px 14px;font-size:.82rem;color:var(--mu)}
+.preview{max-width:760px;margin:30px auto 0;text-align:left;font-size:.82rem}
+.preview table{font-size:.82rem}
+h2.sec{font-size:1.5rem;margin:0 0 6px;letter-spacing:-.01em}.sec-sub{color:var(--mu);margin:0 0 20px}
+section.blk{padding:34px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.grid .card{margin:0}.grid .card h3{margin:8px 0 4px;font-size:1rem}.grid .card p{margin:0;color:var(--mu);font-size:.9rem}
+.ic{width:36px;height:36px;border-radius:10px;background:var(--hd);display:grid;place-items:center;font-size:18px}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;padding:0;list-style:none;margin:0}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;position:relative}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ac);color:var(--acx);font-weight:700;margin-bottom:8px}
+.steps b{display:block;margin-bottom:2px}.steps span{color:var(--mu);font-size:.9rem}
+details{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0;color:var(--mu)}
+footer{border-top:1px solid var(--bd);margin-top:30px;padding:26px 0;color:var(--mu);font-size:.88rem;text-align:center}
+.cov td:nth-child(3),.cov th:nth-child(3){text-align:left;white-space:normal}.cov td:nth-child(2){text-align:center}
+@media (max-width:640px){.nav a.l{display:none}.hero{padding-top:36px}}
+
+@property --p{syntax:"<number>";inherits:false;initial-value:0}
+:root{--bg:#fbf6ee;--card:#fffdf9;--tx:#1a1630;--mu:#6b647c;--bd:#e6ddcf;--ac:#5b3df5;--acx:#fff;--hd:#f1eafc;--ac2:#ff6a4d;--ok:#1f9d55;--bad:#d6334a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c0b16;--card:#151426;--tx:#efeaff;--mu:#a49fbd;--bd:#2c2a45;--ac:#9a86ff;--acx:#0c0b16;--hd:#1f1d38;--ac2:#ff8a70;--ok:#4fd88a;--bad:#ff6b82}}
+:root[data-theme="dark"]{--bg:#0c0b16;--card:#151426;--tx:#efeaff;--mu:#a49fbd;--bd:#2c2a45;--ac:#9a86ff;--acx:#0c0b16;--hd:#1f1d38;--ac2:#ff8a70;--ok:#4fd88a;--bad:#ff6b82}
+body{font-family:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;counter-reset:sec}
+#tbl td,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
+h2.sec{counter-increment:sec}
+h2.sec::before{content:"0" counter(sec);color:var(--ac2);font:600 .8rem "JetBrains Mono",ui-monospace,monospace;margin-right:10px;vertical-align:middle;border:1px solid var(--ac2);border-radius:6px;padding:1px 6px}
+button,a.btn{transition:transform .15s,box-shadow .15s}
+button:hover:not(:disabled),a.btn:hover{transform:translateY(-2px);box-shadow:0 10px 20px -10px var(--ac)}
+a.btn{background:linear-gradient(135deg,#5b3df5,#ff6a4d);color:#fff}a.btn.ghost{background:transparent;color:var(--ac)}
+.card{border-radius:16px}
+#drop{border-radius:16px;font-size:1.05rem;padding:38px 16px}#drop:hover{transform:scale(1.01)}
+.hero{position:relative;overflow:hidden;text-align:left;padding:50px 0 28px}
+.hgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;position:relative;z-index:1}
+.hero h1{font-size:clamp(2.2rem,5.4vw,3.6rem);line-height:1.05}
+.hero h1 em{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rot{display:inline-block;border-bottom:4px solid var(--ac2);animation:rotin .5s}
+@keyframes rotin{from{opacity:0;transform:translateY(12px)}}
+.hero p.lead{margin:0 0 22px}.hero .cta,.hero .chips{justify-content:flex-start}
+.blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.35;animation:fl 12s ease-in-out infinite alternate}
+.b1{width:300px;height:300px;background:var(--ac);top:-60px;left:-60px}.b2{width:260px;height:260px;background:var(--ac2);right:-40px;top:40px;animation-delay:-4s}.b3{width:200px;height:200px;background:var(--ok);bottom:-60px;left:40%;animation-delay:-8s}
+@keyframes fl{to{transform:translate(40px,30px) scale(1.15)}}
+.live{padding:16px;transform:rotate(1.5deg);box-shadow:0 30px 60px -30px var(--ac)}
+.lh{display:flex;align-items:center;margin-bottom:10px}.fn{margin-left:8px;color:var(--mu);font:.78rem "JetBrains Mono",ui-monospace,monospace}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;background:var(--bad)}.dot.y{background:#e8b730}.dot.g{background:var(--ok)}
+.ring{width:92px;height:92px;border-radius:50%;background:conic-gradient(var(--ac) calc(var(--p)*1%),var(--hd) 0);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;float:right;margin:0 0 8px 14px}
+.ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--card)}.ring b,.ring small{position:relative;z-index:1;line-height:1.1}.ring small{font-size:.65rem;color:var(--mu)}
+.ring.big{float:none;margin:0 0 4px auto;animation:fillr 1.6s ease-out}@keyframes fillr{from{--p:0}}
+.bars{display:flex;align-items:flex-end;gap:4px;height:64px;margin:6px 0 12px}
+.bars i{flex:1;height:calc(var(--h)*1%);background:linear-gradient(var(--ac),var(--ac2));border-radius:4px 4px 0 0;transform-origin:bottom;animation:grow .9s ease-out both;animation-delay:calc(var(--i)*60ms)}
+@keyframes grow{from{transform:scaleY(0)}}
+.rowl{display:flex;align-items:center;gap:8px;font:.76rem "JetBrains Mono",ui-monospace,monospace;margin:6px 0}.rowl span{width:96px;color:var(--mu)}
+.rowl i{flex:1;height:8px;border-radius:99px;background:var(--hd);position:relative;overflow:hidden}
+.rowl i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--ac);border-radius:99px;animation:fw 1.2s ease-out both}.rowl.m i::after{background:var(--ac2)}
+@keyframes fw{from{width:0}}
+.wp{display:inline-block;margin-top:8px;background:var(--ac2);color:#1a1630;border-radius:99px;padding:2px 12px;font-size:.74rem;font-weight:600;animation:pl 2s infinite}
+@keyframes pl{50%{transform:scale(1.05)}}
+.ticker{overflow:hidden;border-block:1px solid var(--bd);margin:18px 0;padding:10px 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.tk{display:flex;gap:34px;width:max-content;animation:mq 34s linear infinite;color:var(--mu);font:.85rem "JetBrains Mono",ui-monospace,monospace;white-space:nowrap}
+@keyframes mq{to{transform:translateX(-50%)}}
+.stats4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:10px 0 0}
+.stat{text-align:center;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px 8px}
+.stat b{display:block;font-size:2rem;letter-spacing:-.02em;color:var(--ac)}.stat span{color:var(--mu);font-size:.85rem}
+#features .grid{grid-template-columns:repeat(4,1fr)}
+#features .card:nth-child(1),#features .card:nth-child(6),#features .card:nth-child(7),#features .card:nth-child(8){grid-column:span 2}
+#features .card{transition:transform .2s,border-color .2s,box-shadow .2s}#features .card:hover{transform:translateY(-5px) rotate(-.5deg);border-color:var(--ac);box-shadow:0 18px 30px -22px var(--ac)}
+.ic{background:linear-gradient(135deg,var(--hd),var(--card));border:1px solid var(--bd);transition:transform .3s}.card:hover .ic{transform:rotate(-10deg) scale(1.12)}
+.steps li{transition:transform .2s}.steps li:hover{transform:translateY(-4px)}.steps li::before{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .6s,transform .6s}.rv.in{opacity:1;transform:none}
+@media (max-width:820px){.hgrid{grid-template-columns:1fr}.live{transform:none}#features .grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){#features .grid{grid-template-columns:1fr}#features .card{grid-column:auto!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header class="nav"><div class="in">
+  <a class="brand" href="#top"><span class="logo">▦</span>CSV Summary</a>
+  <a class="l" href="#features">Features</a><a class="l" href="#how">How it works</a><a class="l" href="#tool">Tool</a><a class="l" href="#coverage">Coverage</a><a class="l" href="#faq">FAQ</a>
+  <button class="ghost" id="themeBtn" aria-label="Toggle colour theme">☾ Dark</button>
+</div></header>
+
+<div class="wc" id="top">
+<section class="hero">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="hgrid">
+    <div>
+      <p class="tagline">FutureReady Hack · Project #99</p>
+      <h1>Your <span class="rot" id="rot">CSV</span><br>has a story.<br><em>Read it in seconds.</em></h1>
+      <p class="lead">Drop in a file and get column types, missing values, quartiles, outliers and a plain-English health report. Everything runs in your browser, so your data never leaves this tab.</p>
+      <div class="cta"><a class="btn" href="#tool">Analyze a file</a><a class="btn ghost" href="#tool" id="heroSample">Try sample data</a></div>
+      <div class="chips"><span class="chip">100% local</span><span class="chip">No install</span><span class="chip">Up to 2 GiB</span></div>
+    </div>
+    <div class="card live" aria-hidden="true">
+      <div class="lh"><span class="dot"></span><span class="dot y"></span><span class="dot g"></span><span class="fn">students.csv · 40 rows</span></div>
+      <div class="ring big" style="--p:92"><b>92%</b><small>quality</small></div>
+      <div class="bars" id="bars"></div>
+      <div class="rowl"><span>attendance</span><i style="--w:82%"></i></div>
+      <div class="rowl"><span>score</span><i style="--w:68%"></i></div>
+      <div class="rowl"><span>study_hours</span><i style="--w:45%"></i></div>
+      <div class="rowl m"><span>feedback</span><i style="--w:12%"></i></div>
+      <span class="wp">⚠ 3 outliers in study_hours</span>
+    </div>
+  </div>
+</section>
+<div class="ticker" aria-hidden="true"><div class="tk" id="tk"><span>numeric</span><span>text</span><span>missing %</span><span>unique</span><span>Q1 · median · Q3</span><span>IQR outliers</span><span>std dev</span><span>top values</span><span>histogram</span><span>.md</span><span>.csv</span><span>.json</span><span>.html</span><span>quality score</span></div></div>
+<div class="stats4">
+  <div class="stat"><b data-n="0">0</b><span>bytes uploaded</span></div>
+  <div class="stat"><b data-n="12">0</b><span>stats per column</span></div>
+  <div class="stat"><b data-n="5">0</b><span>export formats</span></div>
+  <div class="stat"><b data-n="2" data-s=" GiB">0</b><span>max file size</span></div>
+</div>
+
+<section class="blk" id="features">
+  <h2 class="sec">Everything the brief asks for</h2>
+  <p class="sec-sub">A focused, beginner-friendly profiler with no licences, servers or setup.</p>
+  <div class="grid">
+    <div class="card"><div class="ic">⚡</div><h3>Streaming analysis</h3><p>One pass over the file with bounded memory. Mean and standard deviation stay exact; medians are sampled only on very large columns.</p></div>
+    <div class="card"><div class="ic">🛡</div><h3>Defensive validation</h3><p>Rejects wrong file types, bad encodings, blank or duplicate headers and ragged rows, with clear messages.</p></div>
+    <div class="card"><div class="ic">📋</div><h3>Executive summary</h3><p>Quality status, cell totals, most variable and most incomplete columns, and skew hints in plain language.</p></div>
+    <div class="card"><div class="ic">⚠️</div><h3>Threshold warnings</h3><p>Warning and critical flags for missing data, outliers, constant columns and skipped rows. The missing limit is adjustable.</p></div>
+    <div class="card"><div class="ic">🔎</div><h3>Search &amp; history</h3><p>Analyses persist across reloads. Filter by filename, column keyword or type, and back up or restore as JSON.</p></div>
+    <div class="card"><div class="ic">🧾</div><h3>Bulk import log</h3><p>Switch on bulk mode to skip malformed rows and get a row-by-row error log you can download.</p></div>
+    <div class="card"><div class="ic">📤</div><h3>Multi-format export</h3><p>Markdown, plain text, CSV, JSON and HTML reports, with spreadsheet formula-injection protection.</p></div>
+    <div class="card"><div class="ic">📈</div><h3>Visual plotting</h3><p>Histogram for any numeric column with mean and median markers, saved as a PNG for your report.</p></div>
+  </div>
+</section>
+
+<section class="blk" id="how">
+  <h2 class="sec">How it works</h2>
+  <p class="sec-sub">Four steps from raw file to shareable report.</p>
+  <ol class="steps">
+    <li><b>Load a CSV</b><span>Drag a file in, browse for one, or use the built-in 40-row sample.</span></li>
+    <li><b>Read the summary</b><span>Check the executive summary, warnings and the full column table.</span></li>
+    <li><b>Explore</b><span>Plot a histogram, then search earlier analyses in your history.</span></li>
+    <li><b>Export</b><span>Download Markdown, text, CSV, JSON or HTML, or save the chart as PNG.</span></li>
+  </ol>
+</section>
+</div>
+
+<main id="tool">
+<h2 class="sec">Try the tool</h2>
+<p class="sub">Report column names, data types, missing counts and numeric summaries for any CSV. Files are read locally — nothing is uploaded.</p>
+
+<div class="card">
+  <div id="drop" tabindex="0" role="button" aria-label="Choose a CSV file">
+    <strong>Drop a .csv file here</strong> or click to browse
+    <input id="file" type="file" accept=".csv,text/csv" class="hide">
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="ghost" id="sampleBtn">Load sample data</button>
+    <span class="note" id="status" style="margin:0"></span>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="inl"><input type="checkbox" id="lenient"> Bulk import mode: skip bad rows and log errors</label>
+    <label class="inl">Missing-data warning at <input type="number" id="thMiss" min="0" max="100" step="1" value="10"> %</label>
+  </div>
+  <p class="err hide" id="err" role="alert"></p>
+</div>
+
+<div id="result" class="hide">
+  <div class="card">
+    <h2>Executive summary</h2>
+    <div id="exec"></div>
+  </div>
+  <div class="card hide" id="errCard">
+    <h2>Row error log <span class="tag" id="ecount"></span></h2>
+    <div class="wrap"><table id="etbl"></table></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="errDl">Download log (.csv)</button></div>
+  </div>
+  <div class="card">
+    <h2 id="title"></h2>
+    <div class="stats" id="stats"></div>
+    <div class="wrap"><table id="tbl"></table></div>
+    <p class="note hide" id="sampNote">Note: median/quartiles use a bounded random sample for large columns.</p>
+    <ul class="top" id="tops"></ul>
+    <div class="row" style="margin-top:14px">
+      <strong>Export:</strong>
+      <button class="ghost" data-ext="md">.md</button><button class="ghost" data-ext="txt">.txt</button>
+      <button class="ghost" data-ext="csv">.csv</button><button class="ghost" data-ext="json">.json</button>
+      <button class="ghost" data-ext="html">.html</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Histogram</h2>
+    <div class="row">
+      <select id="colSel" aria-label="Numeric column"></select>
+      <button id="chartBtn">Draw chart</button>
+      <button class="ghost" id="pngBtn" disabled>Save PNG</button>
+    </div>
+    <p class="note" id="chartNote"></p>
+    <canvas id="cv" width="1000" height="420" class="hide"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Analysis history <span class="tag" id="hcount">0</span></h2>
+  <div class="row">
+    <input id="qf" placeholder="Filename contains">
+    <input id="qc" placeholder="Column contains">
+    <select id="qt" aria-label="Column type"><option value="">Any type</option><option>numeric</option><option>text</option></select>
+    <span class="sp"></span>
+    <button class="ghost" id="bkExp">Export backup (.json)</button><button class="ghost" id="bkImp">Import backup</button><input id="bkFile" type="file" accept=".json,application/json" class="hide"><button class="ghost" id="clearBtn">Clear history</button>
+  </div>
+  <div id="hlist"></div>
+</div>
+</main>
+
+<div class="wc">
+<section class="blk" id="coverage">
+  <h2 class="sec">Requirement coverage</h2>
+  <p class="sec-sub">How each item in the problem brief is met by this page.</p>
+  <div class="card wrap cov"><table>
+    <tr><th>Requirement</th><th>Status</th><th>Where to see it</th></tr>
+    <tr><td>Interactive interface</td><td>✔</td><td>Drop zone, buttons and settings in the tool section replace the terminal menu</td></tr>
+    <tr><td>Defensive input validation</td><td>✔</td><td>File, encoding, header and row checks; the missing-limit box accepts only 0 to 100</td></tr>
+    <tr><td>Core logic engine</td><td>✔</td><td>Column names, types, missing counts, min, Q1, median, mean, Q3, max, std, outliers</td></tr>
+    <tr><td>Local persistence</td><td>✔</td><td>History kept in the browser, with JSON backup and restore</td></tr>
+    <tr><td>Record query &amp; search</td><td>✔</td><td>Analysis history filters by filename, column and type</td></tr>
+    <tr><td>Executive summary</td><td>✔</td><td>Executive summary card with status, totals and key trends</td></tr>
+    <tr><td>Visual data plotting</td><td>✔</td><td>Histogram card with PNG export</td></tr>
+    <tr><td>Multi-format export</td><td>✔</td><td>.md, .txt, .csv, .json, .html buttons</td></tr>
+    <tr><td>Threshold warning indicators</td><td>✔</td><td>Warning and critical badges under the summary</td></tr>
+    <tr><td>Bulk dataset import</td><td>✔</td><td>Bulk import mode plus the row error log</td></tr>
+    <tr><td>Tkinter / Textual GUI</td><td>➜</td><td>Replaced by this web interface</td></tr>
+  </table></div>
+</section>
+
+<section class="blk" id="faq">
+  <h2 class="sec">FAQ</h2>
+  <details><summary>Is my data uploaded anywhere?</summary><p>No. The file is read and analysed inside your browser tab, and nothing is sent over the network.</p></details>
+  <details><summary>How large a file can I analyse?</summary><p>Up to 2 GiB. The file is streamed in chunks, so memory use stays small. Medians and quartiles use a bounded random sample beyond 20,000 values per column, and the page tells you when that applies.</p></details>
+  <details><summary>Why was my file rejected?</summary><p>Common causes are a file that is not UTF-8, a blank or duplicate column name, or a row with the wrong number of fields. Turn on bulk import mode to skip bad rows and see exactly which ones failed.</p></details>
+  <details><summary>Where is my history stored?</summary><p>In your browser’s local storage, capped at 500 analyses. Use Export backup to keep a copy, or Import backup to restore one on another device.</p></details>
+  <details><summary>Can I chart a file from history?</summary><p>History stores only the summary, so re-upload the file to draw a histogram.</p></details>
+</section>
+</div>
+
+<footer><div class="wc">Made with ☕ and quartiles · FutureReady Hack Project #99 · Your data never leaves this tab</div></footer>
+
+<script>
+const SAMPLE = "student_id,course,attendance_pct,score,study_hours,feedback\r\nS001,Python Basics,74.3,53.3,11.7,Enjoyed the labs\r\nS002,Data Skills,64.8,74.5,6.6,Needs more practice\r\nS003,Web Foundations,64.2,72.9,0.7,Great progress\r\nS004,Automation,78.5,48.8,1.6,\r\nS005,Python Basics,78.1,90.5,2.2,Enjoyed the labs\r\nS006,Data Skills,70.5,79.5,17.1,Needs more practice\r\nS007,Web Foundations,83.9,66.8,17.6,Great progress\r\nS008,Automation,,47.6,15.5,\r\nS009,Python Basics,73.0,52.9,2.1,Enjoyed the labs\r\nS010,Data Skills,73.7,89.9,3.3,Needs more practice\r\nS011,Web Foundations,84.1,80.1,6.7,Great progress\r\nS012,Automation,82.8,48.5,1.1,\r\nS013,Python Basics,69.8,,12.2,Enjoyed the labs\r\nS014,Data Skills,78.2,62.3,10.5,Needs more practice\r\nS015,Web Foundations,79.2,61.5,14.3,Great progress\r\nS016,Automation,88.6,58.4,10.3,\r\nS017,Python Basics,82.0,93.1,13.1,Enjoyed the labs\r\nS018,Data Skills,72.9,98.9,2.1,Needs more practice\r\nS019,Web Foundations,77.9,86.6,2.7,Great progress\r\nS020,Automation,80.6,47.2,12.0,\r\nS021,Python Basics,91.1,76.5,15.8,Enjoyed the labs\r\nS022,Data Skills,73.9,83.2,10.7,Needs more practice\r\nS023,Web Foundations,84.0,70.1,15.1,Great progress\r\nS024,Automation,97.9,71.1,12.0,\r\nS025,Python Basics,64.3,83.6,11.6,Enjoyed the labs\r\nS026,Data Skills,99.7,90.2,5.1,Needs more practice\r\nS027,Web Foundations,76.7,81.8,0.4,Great progress\r\nS028,Automation,79.5,54.2,2.1,\r\nS029,Python Basics,,48.2,13.8,Enjoyed the labs\r\nS030,Data Skills,66.9,58.6,7.0,Needs more practice\r\nS031,Web Foundations,95.1,49.4,8.1,Great progress\r\nS032,Automation,82.9,93.6,14.7,\r\nS033,Python Basics,94.8,60.3,7.5,Enjoyed the labs\r\nS034,Data Skills,75.6,,15.9,Needs more practice\r\nS035,Web Foundations,98.4,53.3,3.2,Great progress\r\nS036,Automation,70.8,57.8,8.7,\r\nS037,Python Basics,84.4,59.5,0.1,Enjoyed the labs\r\nS038,Data Skills,77.9,65.3,10.2,Needs more practice\r\nS039,Web Foundations,98.2,83.0,9.3,Great progress\r\nS040,Automation,85.5,82.2,1.0,\r\n";
+const MEDIAN_LIMIT = 20000, UNIQUE_LIMIT = 100000, TOP_N = 5, MAX_BYTES = 2 * 1024 ** 3, MAX_HISTORY = 500;
+const STAT_KEYS = ["min", "q1", "median", "mean", "q3", "max", "std"];
+const $ = id => document.getElementById(id);
+let current = null, currentFile = null;
+
+/* ---------- profiler (streaming, bounded memory) ---------- */
+class ProfileError extends Error {}
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+async function parseCSV(file, onRow) {
+  const dec = new TextDecoder("utf-8", { fatal: true }), rd = file.stream().getReader();
+  let row = [], f = "", q = false, pq = false, afterQ = false, skipLF = false, line = 1, bom = true;
+  const endField = () => { row.push(f); f = ""; afterQ = false; };
+  const endRow = () => { endField(); if (!(row.length === 1 && row[0] === "")) onRow(row, line); row = []; line++; };
+  const proc = s => {
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (skipLF) { skipLF = false; if (c === "\n") continue; }
+      if (q) {
+        if (pq) { if (c === '"') { f += '"'; pq = false; continue; } q = false; pq = false; afterQ = true; }
+        else if (c === '"') { pq = true; continue; } else { f += c; continue; }
+      }
+      if (c === ",") endField();
+      else if (c === "\n") endRow();
+      else if (c === "\r") { endRow(); skipLF = true; }
+      else if (afterQ) throw new ProfileError("Malformed CSV near line " + line + ": text after closing quote.");
+      else if (c === '"' && f === "") q = true;
+      else f += c;
+    }
+  };
+  try {
+    for (;;) {
+      const { done, value } = await rd.read();
+      let s = done ? dec.decode() : dec.decode(value, { stream: true });
+      if (bom && s) { if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1); bom = false; }
+      proc(s);
+      if (done) break;
+    }
+  } catch (e) {
+    if (e instanceof ProfileError) throw e;
+    if (e instanceof TypeError) throw new ProfileError("CSV must be UTF-8 encoded (with or without a BOM).");
+    throw e;
+  }
+  if (q && !pq) throw new ProfileError("Malformed CSV near line " + line + ": unterminated quoted field.");
+  if (f !== "" || row.length || pq) endRow();
+}
+
+class Col {
+  constructor(rng) { this.missing = 0; this.nonEmpty = 0; this.count = 0; this.unique = new Set(); this.freq = new Map();
+    this.numeric = true; this.min = null; this.max = null; this.mean = 0; this.m2 = 0; this.sample = []; this.rng = rng; }
+  add(raw) {
+    const v = raw.trim();
+    if (!v) { this.missing++; return; }
+    this.nonEmpty++;
+    if (this.unique.size <= UNIQUE_LIMIT) this.unique.add(v);
+    if (this.freq.has(v) || this.freq.size < UNIQUE_LIMIT) this.freq.set(v, (this.freq.get(v) || 0) + 1);
+    if (!this.numeric) return;
+    const n = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(v) ? parseFloat(v) : NaN;
+    if (!Number.isFinite(n)) { this.numeric = false; this.sample = []; return; }
+    this.count++;
+    const d = n - this.mean; this.mean += d / this.count; this.m2 += d * (n - this.mean);
+    this.min = this.min === null ? n : Math.min(this.min, n);
+    this.max = this.max === null ? n : Math.max(this.max, n);
+    if (this.sample.length < MEDIAN_LIMIT) this.sample.push(n);
+    else { const j = Math.floor(this.rng() * this.count); if (j < MEDIAN_LIMIT) this.sample[j] = n; }
+  }
+  summary(name, rows) {
+    const isNum = this.numeric && this.count > 0;
+    const out = { name, type: isNum ? "numeric" : "text", missing: this.missing,
+      missing_pct: rows ? Math.round(10000 * this.missing / rows) / 100 : 0, non_empty: this.nonEmpty,
+      unique: this.unique.size, unique_is_lower_bound: this.unique.size > UNIQUE_LIMIT,
+      top_values: [...this.freq].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, TOP_N) };
+    if (isNum) {
+      const std = this.count > 1 ? Math.sqrt(this.m2 / (this.count - 1)) : 0;
+      const s = [...this.sample].sort((a, b) => a - b), pct = p => { const pos = p * (s.length - 1), j = Math.floor(pos); return j + 1 < s.length ? s[j] + (s[j + 1] - s[j]) * (pos - j) : s[j]; };
+      const q1 = pct(.25), q2 = pct(.5), q3 = pct(.75), iqr = q3 - q1, lo = q1 - 1.5 * iqr, hi = q3 + 1.5 * iqr;
+      Object.assign(out, { min: this.min, max: this.max, mean: this.mean, median: q2, std, q1, q3,
+        outliers: s.filter(x => x < lo || x > hi).length, median_is_sampled: this.count > MEDIAN_LIMIT });
+    }
+    return out;
+  }
+}
+
+async function profileCSV(file, lenient = false) {
+  if (!/\.csv$/i.test(file.name)) throw new ProfileError("Please choose a .csv file.");
+  if (file.size > MAX_BYTES) throw new ProfileError("File is larger than the 2 GiB safety limit.");
+  let headers = null, cols = null, rows = 0, skipped = 0; const errors = []; const rng = mulberry32(42);
+  await parseCSV(file, (r, line) => {
+    if (!headers) {
+      headers = r.map(h => h.trim());
+      if (headers.some(h => !h)) throw new ProfileError("Every column must have a non-empty name.");
+      if (new Set(headers.map(h => h.toLowerCase())).size !== headers.length) throw new ProfileError("Column names must be unique, ignoring letter case.");
+      cols = headers.map(() => new Col(rng)); return;
+    }
+    if (r.length !== headers.length) {
+      const msg = "Row " + line + " has " + r.length + " fields; expected " + headers.length + ".";
+      if (!lenient) throw new ProfileError(msg);
+      skipped++; if (errors.length < 200) errors.push({ line, message: msg }); return;
+    }
+    rows++; for (let i = 0; i < r.length; i++) cols[i].add(r[i]);
+  });
+  if (!headers) throw new ProfileError("CSV is empty; add a header row.");
+  const columns = headers.map((n, i) => cols[i].summary(n, rows));
+  const quality = columns.length ? Math.round(10 * (100 - columns.reduce((a, c) => a + c.missing_pct, 0) / columns.length)) / 10 : 100;
+  return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), source: file.name,
+    analyzed_at: new Date().toISOString().slice(0, 19).replace("T", " "), rows, column_count: headers.length, quality_score: quality, columns, skipped, errors };
+}
+
+/* ---------- exporters ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeCell = v => { const t = v == null ? "" : String(v); return /^[=+\-@\t\r]/.test(t) && !(t.trim() !== "" && Number.isFinite(Number(t))) ? "'" + t : t; };
+const fmt = n => n == null ? "-" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 3 });
+const csvq = v => { const t = String(v ?? ""); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+const EXPORT = {
+  csv: p => ["column,type,missing,missing_pct,unique," + STAT_KEYS.join(",") + ",outliers"].concat(p.columns.map(c =>
+    [safeCell(c.name), c.type, c.missing, c.missing_pct, c.unique, ...STAT_KEYS.map(k => c[k] ?? ""), c.outliers ?? ""].map(csvq).join(","))).join("\r\n") + "\r\n",
+  md: p => {
+    const L = ["# CSV Summary: " + p.source, "Rows: " + p.rows.toLocaleString("en-US") + " | Columns: " + p.column_count + " | Data quality: " + p.quality_score + "%",
+      "Analyzed: " + p.analyzed_at, "", "| Column | Type | Missing | Unique | Min | Q1 | Median | Mean | Q3 | Max | Std | Outliers |", "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"];
+    p.columns.forEach(c => L.push("| " + safeCell(c.name) + " | " + c.type + " | " + c.missing + " | " + c.unique + " | " + STAT_KEYS.map(k => fmt(c[k])).join(" | ") + " | " + (c.outliers ?? "-") + " |"));
+    L.push("", "## Top values (text columns)");
+    p.columns.filter(c => c.type === "text" && c.top_values.length).forEach(c => L.push("- **" + safeCell(c.name) + "**: " + c.top_values.map(([v, n]) => safeCell(v) + " (" + n + ")").join(", ")));
+    return L.join("\n") + "\n";
+  },
+  json: p => JSON.stringify(p, null, 2) + "\n",
+  html: p => "<!doctype html><meta charset='utf-8'><title>" + esc(p.source) + "</title><style>body{font:15px system-ui;margin:2rem}table{border-collapse:collapse}td,th{border:1px solid #ccd;padding:.4rem .7rem;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#eef}</style><h1>" + esc(p.source) + "</h1><p>" + p.rows.toLocaleString("en-US") + " rows | " + p.column_count + " columns | data quality " + p.quality_score + "%</p><table><tr><th>Column<th>Type<th>Missing<th>Unique<th>Min<th>Median<th>Mean<th>Max<th>Std<th>Outliers</tr>"
+    + p.columns.map(c => "<tr><td>" + esc(c.name) + "<td>" + c.type + "<td>" + c.missing + "<td>" + c.unique + ["min", "median", "mean", "max", "std"].map(k => "<td>" + fmt(c[k])).join("") + "<td>" + (c.outliers ?? "-")).join("") + "</table>"
+};
+EXPORT.txt = EXPORT.md;
+const MIME = { csv: "text/csv", md: "text/markdown", txt: "text/plain", json: "application/json", html: "text/html" };
+function download(name, blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+const stem = p => p.source.replace(/\.csv$/i, "");
+
+/* ---------- history (localStorage, capped) ---------- */
+function loadHist() { try { const d = JSON.parse(localStorage.getItem("csvsummary:history") || "[]"); return Array.isArray(d) ? d.filter(x => x && typeof x === "object") : []; } catch (e) { return []; } }
+function saveHist(h) { try { localStorage.setItem("csvsummary:history", JSON.stringify(h.slice(-MAX_HISTORY))); } catch (e) { /* storage unavailable */ } }
+let history = loadHist();
+function searchHist() {
+  const f = $("qf").value.toLowerCase(), c = $("qc").value.toLowerCase(), t = $("qt").value;
+  const out = [];
+  history.forEach(p => {
+    if (f && !p.source.toLowerCase().includes(f)) return;
+    const cols = p.columns.filter(x => (!c || x.name.toLowerCase().includes(c)) && (!t || x.type === t));
+    if ((c || t) && !cols.length) return;
+    out.push([p, cols]);
+  });
+  return out.reverse();
+}
+function renderHist() {
+  $("hcount").textContent = history.length;
+  const list = $("hlist"), m = searchHist(); list.textContent = "";
+  if (!m.length) { list.innerHTML = '<p class="note">' + (history.length ? "No matches." : "No saved analyses yet.") + "</p>"; return; }
+  m.forEach(([p, cols]) => {
+    const d = document.createElement("div"); d.className = "hist";
+    const extra = cols.length && cols.length !== p.columns.length ? " · matched: " + cols.map(x => x.name).join(", ") : "";
+    d.innerHTML = "<div><strong>" + esc(p.source) + "</strong><br><small>" + p.rows.toLocaleString("en-US") + " rows × " + p.column_count + " cols · " + esc(p.analyzed_at) + esc(extra) + "</small></div>";
+    const b = document.createElement("div"); b.className = "row";
+    const v = document.createElement("button"); v.className = "ghost"; v.textContent = "View"; v.onclick = () => { show(p, null); scrollTo({ top: 0, behavior: "smooth" }); };
+    const x = document.createElement("button"); x.className = "ghost"; x.textContent = "Delete"; x.onclick = () => { history = history.filter(h => h.id !== p.id); saveHist(history); renderHist(); };
+    b.append(v, x); d.append(b); list.append(d);
+  });
+}
+
+/* ---------- UI ---------- */
+function show(p, file) {
+  current = p; currentFile = file;
+  $("result").classList.remove("hide");
+  $("title").textContent = p.source;
+  $("stats").innerHTML = [["Rows", p.rows.toLocaleString("en-US")], ["Columns", p.column_count], ["Data quality", p.quality_score + "%"], ["Analyzed", p.analyzed_at]]
+    .map(([k, v]) => "<div><b>" + esc(v) + "</b><span>" + k + "</span></div>").join("");
+  const head = ["Column", "Type", "Missing", "Missing %", "Unique", "Min", "Q1", "Median", "Mean", "Q3", "Max", "Std", "Outliers"];
+  $("tbl").innerHTML = "<tr>" + head.map(h => "<th>" + h + "</th>").join("") + "</tr>" + p.columns.map(c => {
+    const n = c.type === "numeric";
+    return "<tr><td>" + esc(c.name) + "</td><td>" + c.type + "</td><td>" + c.missing + "</td><td>" + c.missing_pct + "%</td><td>" + (c.unique_is_lower_bound ? ">" : "") + c.unique + "</td>"
+      + STAT_KEYS.map(k => "<td>" + (n ? fmt(c[k]) : "-") + "</td>").join("") + "<td>" + (c.outliers ?? "-") + "</td></tr>";
+  }).join("");
+  $("sampNote").classList.toggle("hide", !p.columns.some(c => c.median_is_sampled));
+  $("tops").innerHTML = p.columns.filter(c => c.type === "text" && c.top_values.length)
+    .map(c => "<li><strong>" + esc(c.name) + "</strong>: " + c.top_values.map(([v, n]) => esc(v) + " (" + n + ")").join(", ") + "</li>").join("");
+  const nums = p.columns.filter(c => c.type === "numeric");
+  $("colSel").innerHTML = nums.map(c => "<option>" + esc(c.name) + "</option>").join("");
+  $("colSel").disabled = $("chartBtn").disabled = !nums.length || !file;
+  $("chartNote").textContent = !nums.length ? "This file has no numeric columns to chart." : !file ? "Re-upload the file to draw a chart (history keeps only the summary)." : "";
+  $("cv").classList.add("hide"); $("pngBtn").disabled = true;
+  renderSummary(p); renderErrors(p);
+}
+function limit() { const v = parseFloat($("thMiss").value); return Number.isFinite(v) && v >= 0 && v <= 100 ? v : 10; }
+function renderSummary(p) {
+  const T = limit(), cells = p.rows * p.column_count, miss = p.columns.reduce((a, c) => a + c.missing, 0), num = p.columns.filter(c => c.type === "numeric"), W = [];
+  p.columns.forEach(c => {
+    if (c.missing_pct >= Math.max(T * 3, 30)) W.push(["crit", c.name + ": " + c.missing_pct + "% missing (critical)"]);
+    else if (c.missing_pct >= T && c.missing_pct > 0) W.push(["warn", c.name + ": " + c.missing_pct + "% missing (limit " + T + "%)"]);
+    if (c.outliers > 0) W.push(["warn", c.name + ": " + c.outliers + " outlier" + (c.outliers > 1 ? "s" : "") + " (IQR rule)"]);
+    if (c.unique === 1 && c.non_empty > 1) W.push(["warn", c.name + ": constant column, every value is identical"]);
+  });
+  if (p.skipped) W.push(["warn", p.skipped + " malformed row" + (p.skipped > 1 ? "s" : "") + " skipped (see error log)"]);
+  const st = p.quality_score >= 95 ? ["ok", "Healthy"] : p.quality_score >= 85 ? ["warn", "Needs review"] : ["crit", "Poor quality"];
+  const byMiss = [...p.columns].sort((a, b) => b.missing_pct - a.missing_pct), trends = [];
+  if (byMiss[0] && byMiss[0].missing > 0) trends.push("Most incomplete column: <strong>" + esc(byMiss[0].name) + "</strong> (" + byMiss[0].missing_pct + "% missing).");
+  else trends.push("No missing values in any column.");
+  const cv = num.filter(c => c.mean).map(c => [c, c.std / Math.abs(c.mean)]).sort((a, b) => b[1] - a[1])[0];
+  if (cv) trends.push("Most variable numeric column: <strong>" + esc(cv[0].name) + "</strong> (std/mean = " + cv[1].toFixed(2) + ").");
+  num.forEach(c => { const d = c.mean - c.median, k = c.std > 0 && Math.abs(d) > 0.1 * c.std ? (d > 0 ? "skewed high (mean above median)" : "skewed low (mean below median)") : "roughly symmetric";
+    trends.push("<strong>" + esc(c.name) + "</strong>: mean " + fmt(c.mean) + " vs median " + fmt(c.median) + ", " + k + "."); });
+  $("exec").innerHTML = '<div class="ring" style="--p:' + p.quality_score + '"><b>' + p.quality_score + '%</b><small>quality</small></div><p><span class="b ' + st[0] + '">' + st[1] + "</span>" + p.rows.toLocaleString("en-US") + " rows × " + p.column_count + " columns · "
+    + num.length + " numeric, " + (p.column_count - num.length) + " text · " + miss.toLocaleString("en-US") + " of " + cells.toLocaleString("en-US") + " cells missing · quality " + p.quality_score + "%</p>"
+    + "<h2>Key trends</h2><ul class='sum'>" + trends.map(x => "<li>" + x + "</li>").join("") + "</ul>"
+    + "<h2>Threshold warnings</h2>" + (W.length ? "<ul class='sum'>" + W.map(([l, m]) => '<li><span class="b ' + l + '">' + (l === "crit" ? "CRITICAL" : "WARNING") + "</span>" + esc(m) + "</li>").join("") + "</ul>" : '<p><span class="b ok">OK</span>No thresholds breached.</p>');
+}
+function renderErrors(p) {
+  const e = p.errors || []; $("errCard").classList.toggle("hide", !e.length); if (!e.length) return;
+  $("ecount").textContent = e.length + (p.skipped > e.length ? " of " + p.skipped : "");
+  $("etbl").innerHTML = "<tr><th>Line</th><th>Problem</th></tr>" + e.map(x => "<tr><td>" + x.line + "</td><td style='text-align:left'>" + esc(x.message) + "</td></tr>").join("");
+}
+function setErr(m) { $("err").textContent = m || ""; $("err").classList.toggle("hide", !m); }
+
+async function analyze(file) {
+  setErr(""); $("status").textContent = "Analyzing " + file.name + "…";
+  try {
+    const p = await profileCSV(file, $("lenient").checked);
+    show(p, file); history.push(p); saveHist(history); renderHist();
+    $("status").textContent = "Done. Saved to local history.";
+  } catch (e) { $("status").textContent = ""; setErr("Could not analyze CSV: " + (e.message || e)); }
+}
+
+async function drawChart() {
+  const name = $("colSel").value, c = current.columns.find(x => x.name === name); if (!c || !currentFile) return;
+  const vals = []; let hi = -1;
+  await parseCSV(currentFile, r => { if (hi < 0) { hi = r.findIndex(h => h.trim() === name); return; } const n = parseFloat(r[hi]); if (Number.isFinite(n) && r[hi].trim() !== "") vals.push(n); });
+  const lo = c.min, mx = c.max, n = vals.length, iqr = c.q3 - c.q1;
+  let bins = iqr > 0 ? Math.ceil((mx - lo) / (2 * iqr / Math.cbrt(n))) : Math.ceil(Math.log2(n) + 1);
+  bins = Math.min(60, Math.max(5, bins || 5));
+  const w = (mx - lo) / bins || 1, h = new Array(bins).fill(0);
+  vals.forEach(v => h[Math.min(bins - 1, Math.floor((v - lo) / w))]++);
+  const cv = $("cv"), g = cv.getContext("2d"), css = getComputedStyle(document.documentElement);
+  const col = k => css.getPropertyValue(k).trim(), W = cv.width, H = cv.height, L = 60, R = 20, T = 40, B = 50, pw = W - L - R, ph = H - T - B, top = Math.max(...h);
+  cv.classList.remove("hide");
+  g.fillStyle = col("--card"); g.fillRect(0, 0, W, H);
+  g.fillStyle = col("--tx"); g.font = "bold 18px system-ui"; g.fillText(name + " distribution – " + current.source, L, 24);
+  g.font = "13px system-ui"; g.strokeStyle = col("--bd"); g.fillStyle = col("--mu");
+  for (let i = 0; i <= 4; i++) { const y = T + ph - ph * i / 4; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText(Math.round(top * i / 4), 10, y + 4); }
+  const x = v => L + (v - lo) / (mx - lo || 1) * pw;
+  g.fillStyle = col("--ac"); h.forEach((k, i) => { const bw = pw / bins; g.fillRect(L + i * bw + 1, T + ph - ph * k / top, bw - 2, ph * k / top); });
+  g.fillStyle = col("--mu"); [lo, (lo + mx) / 2, mx].forEach((v, i) => g.fillText(fmt(v), x(v) - (i === 2 ? 30 : i === 1 ? 14 : 0), H - 28));
+  g.fillText(name, L + pw / 2 - 20, H - 8); g.save(); g.translate(14, T + ph / 2 + 20); g.rotate(-Math.PI / 2); g.fillText("Rows", 0, 0); g.restore();
+  [["mean", c.mean, col("--bad"), [6, 4]], ["median", c.median, col("--ok"), [2, 3]]].forEach(([l, v, cl, d], i) => {
+    g.strokeStyle = cl; g.fillStyle = cl; g.setLineDash(d); g.lineWidth = 2; g.beginPath(); g.moveTo(x(v), T); g.lineTo(x(v), T + ph); g.stroke(); g.setLineDash([]);
+    g.fillText(l + " " + fmt(v), W - R - 150, T + 16 + i * 18);
+  });
+  g.lineWidth = 1; $("pngBtn").disabled = false;
+}
+
+const fileIn = $("file"), drop = $("drop");
+drop.onclick = () => fileIn.click();
+drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } };
+fileIn.onchange = () => { if (fileIn.files[0]) analyze(fileIn.files[0]); fileIn.value = ""; };
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) analyze(f); });
+$("sampleBtn").onclick = () => analyze(new File([SAMPLE], "sample_data.csv", { type: "text/csv" }));
+document.querySelectorAll("[data-ext]").forEach(b => b.onclick = () => { if (!current) return; const e = b.dataset.ext; download(stem(current) + "_summary." + e, new Blob([EXPORT[e](current)], { type: MIME[e] + ";charset=utf-8" })); });
+$("chartBtn").onclick = () => drawChart().catch(e => setErr("Could not generate chart: " + e.message));
+$("pngBtn").onclick = () => $("cv").toBlob(b => download(stem(current) + "_" + $("colSel").value.replace(/[^\w-]/g, "_") + "_distribution.png", b));
+["qf", "qc"].forEach(i => $(i).oninput = renderHist); $("qt").onchange = renderHist;
+$("clearBtn").onclick = () => { if (history.length && confirm("Delete all saved analyses?")) { history = []; saveHist(history); renderHist(); } };
+$("thMiss").oninput = () => { const v = parseFloat($("thMiss").value); setErr(Number.isFinite(v) && v >= 0 && v <= 100 ? "" : "Missing-data limit must be a number from 0 to 100."); if (current) renderSummary(current); };
+$("errDl").onclick = () => download(stem(current) + "_error_log.csv", new Blob(["line,message\r\n" + (current.errors || []).map(x => x.line + "," + csvq(x.message)).join("\r\n") + "\r\n"], { type: "text/csv" }));
+$("bkExp").onclick = () => download("csv_summary_history.json", new Blob([JSON.stringify(history, null, 2)], { type: "application/json" }));
+$("bkImp").onclick = () => $("bkFile").click();
+$("bkFile").onchange = async () => {
+  const f = $("bkFile").files[0]; $("bkFile").value = ""; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d) || !d.every(x => x && typeof x.id === "string" && typeof x.source === "string" && Array.isArray(x.columns))) throw new Error("not a valid history backup");
+    const ids = new Set(history.map(h => h.id)); history = history.concat(d.filter(x => !ids.has(x.id))); saveHist(history); renderHist(); setErr("");
+  } catch (e) { setErr("Could not import backup: " + e.message); }
+};
+$("heroSample").addEventListener("click", () => setTimeout(() => $("sampleBtn").click(), 350));
+(function () {
+  const r = document.documentElement, b = $("themeBtn");
+  const dark = () => r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
+  const sync = () => { b.textContent = dark() ? "☀ Light" : "☾ Dark"; };
+  try { const s = localStorage.getItem("csvsummary:theme"); if (s === "light" || s === "dark") r.dataset.theme = s; } catch (e) { /* storage unavailable */ }
+  b.onclick = () => { const n = dark() ? "light" : "dark"; r.dataset.theme = n; try { localStorage.setItem("csvsummary:theme", n); } catch (e) { /* ignore */ } sync(); };
+  sync();
+})();
+$("bars").innerHTML = [30, 45, 62, 80, 95, 88, 70, 52, 40, 28, 18, 10].map((h, i) => '<i style="--h:' + h + ';--i:' + i + '"></i>').join("");
+$("tk").innerHTML += $("tk").innerHTML;
+(function () {
+  const still = matchMedia("(prefers-reduced-motion:reduce)").matches, words = ["CSV", "dataset", "spreadsheet", "export", "survey"], rot = $("rot");
+  if (!still) { let i = 0; setInterval(() => { i = (i + 1) % words.length; rot.style.animation = "none"; void rot.offsetWidth; rot.style.animation = ""; rot.textContent = words[i]; }, 2200); }
+  const count = el => { const n = +el.dataset.n, s = el.dataset.s || "", t0 = performance.now();
+    const f = now => { const k = Math.min(1, (now - t0) / 900); el.textContent = Math.round(n * k) + s; if (k < 1 && !still) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  const targets = document.querySelectorAll(".grid .card,.steps li,details,h2.sec,.cov,.stat");
+  if (!("IntersectionObserver" in window)) { document.querySelectorAll(".stat b").forEach(count); return; }
+  targets.forEach(el => el.classList.add("rv"));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add("in"); const b = e.target.querySelector("b[data-n]"); if (b) count(b); io.unobserve(e.target); }), { threshold: .15 });
+  targets.forEach(el => io.observe(el));
+})();
+renderHist();
+</script>
+</body>
+</html>
